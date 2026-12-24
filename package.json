@@ -1,0 +1,42 @@
+{
+  "name": "bingo-natal",
+  "productName": "Bingo de Natal",
+  "version": "1.0.0",
+  "description": "Bingo de Natal da família, em 3D",
+  "author": "geandreac",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/regras.test.mjs",
+    "fotos": "electron test/fotos.js",
+    "exe": "electron-builder --win portable --publish never"
+  },
+  "build": {
+    "appId": "br.geandreac.bingonatal",
+    "directories": {
+      "output": "saida"
+    },
+    "files": [
+      "main.js",
+      "app/**"
+    ],
+    "electronLanguages": [
+      "pt-BR"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "Bingo de Natal.exe"
+    }
+  },
+  "devDependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
+    "@fontsource/alfa-slab-one": "^5.3.1",
+    "electron": "^45.1.0",
+    "electron-builder": "^26.18.0",
+    "three": "^0.188.0"
+  }
+}

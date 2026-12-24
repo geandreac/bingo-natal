@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bOTuLwGFfc8CoMQBKbl5Z95OgnsBBL7XLN00KP5q1uc='; style-src 'self'; img-src 'self' data: blob:">
+<title>Bingo de Natal</title>
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<main>
+  <section class="palco" aria-label="Bola sorteada">
+    <canvas id="cena" aria-hidden="true"></canvas>
+    <div class="abertura" id="abertura">
+      <h1>Bingo<br>de Natal</h1>
+      <p>Peguem as cartelas e apertem <kbd>Espaço</kbd></p>
+    </div>
+    <button id="tela" title="Tecla F11">Tela cheia</button>
+    <p class="so-leitor" id="anuncio" role="status"></p>
+  </section>
+
+  <section class="barra" aria-label="Controles">
+    <div class="anteriores">
+      <h2>Anteriores</h2>
+      <ol id="anteriores"></ol>
+    </div>
+    <button id="sortear" class="principal">Sortear</button>
+    <div class="acoes">
+      <p class="conta"><strong id="quantas">0</strong> de 75</p>
+      <button id="repetir" title="Tecla R">Repetir</button>
+      <button id="som" aria-pressed="false" title="Tecla M">Sem som</button>
+      <button id="novo">Novo jogo</button>
+      <button id="bingo" class="bingo" title="Tecla B">Bingo!</button>
+    </div>
+  </section>
+
+  <section id="painel" class="painel" aria-label="Números do bingo"></section>
+</main>
+
+<dialog id="dlg-bingo" aria-labelledby="t-bingo">
+  <form method="dialog">
+    <h2 id="t-bingo" class="grito">Bingo!</h2>
+    <p>Confiram a cartela com os números acesos no painel.</p>
+    <div><button value="seguir" class="principal">Continuar jogo</button><button value="novo">Novo jogo</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-novo" aria-labelledby="t-novo">
+  <form method="dialog">
+    <h2 id="t-novo">Começar um novo jogo?</h2>
+    <p>As bolas sorteadas voltam para o globo e o painel apaga.</p>
+    <div><button value="nao" class="principal">Voltar ao jogo</button><button value="novo">Novo jogo</button></div>
+  </form>
+</dialog>
+</body>
+</html>
