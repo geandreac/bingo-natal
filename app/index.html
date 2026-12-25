@@ -16,6 +16,10 @@
       <h1>Bingo<br>de Natal</h1>
       <p>Peguem as cartelas e apertem <kbd>Espaço</kbd></p>
     </div>
+    <div class="vez" id="vez" hidden>
+      <p class="vez-nome" id="vez-nome"></p>
+      <p id="vez-texto"></p>
+    </div>
     <button id="tela" title="Tecla F11">Tela cheia</button>
     <p class="so-leitor" id="anuncio" role="status"></p>
   </section>
@@ -36,13 +40,27 @@
   </section>
 
   <section id="painel" class="painel" aria-label="Números do bingo"></section>
+
+  <section id="desempate" class="desempate" aria-label="Desempate da pedra maior" hidden>
+    <div class="comandos"><button id="girar" class="principal"></button><button id="cancelar">Cancelar</button></div>
+    <ol id="pedras"></ol>
+  </section>
 </main>
 
 <dialog id="dlg-bingo" aria-labelledby="t-bingo">
   <form method="dialog">
     <h2 id="t-bingo" class="grito">Bingo!</h2>
     <p>Confiram a cartela com os números acesos no painel.</p>
-    <div><button value="seguir" class="principal">Continuar jogo</button><button value="novo">Novo jogo</button></div>
+    <div><button value="seguir" class="principal">Continuar jogo</button><button value="maior">Mais de um bateu</button><button value="novo">Novo jogo</button></div>
+  </form>
+</dialog>
+<dialog id="dlg-maior" aria-labelledby="t-maior">
+  <form id="form-maior">
+    <h2 id="t-maior">Pedra maior</h2>
+    <p>Escreva o nome de quem bateu. Cada um recebe uma pedra de 1 a 100, e a maior ganha.</p>
+    <ol id="pessoas"></ol>
+    <button type="button" id="mais">Mais uma pessoa</button>
+    <div><button type="submit" class="principal">Começar</button><button type="button" id="desistir">Cancelar</button></div>
   </form>
 </dialog>
 <dialog id="dlg-novo" aria-labelledby="t-novo">

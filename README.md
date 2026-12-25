@@ -4,6 +4,7 @@ Sorteador de bingo em 3D para Windows, feito para a noite de Natal em família. 
 
 ![Tela de abertura com o globo e a árvore](docs/abertura.jpg)
 ![Revelação do número 24 em 3D](docs/numero.jpg)
+![Desempate da pedra maior](docs/pedra-maior.jpg)
 
 ## Baixar e jogar
 
@@ -12,6 +13,16 @@ Sorteador de bingo em 3D para Windows, feito para a noite de Natal em família. 
 3. Se aparecer o aviso azul do Windows, clique em **Mais informações** e em **Executar assim mesmo**. Ele aparece porque o app não tem assinatura digital.
 
 O app sorteia e mostra os números. As cartelas são por sua conta.
+
+## Pedra maior: quando mais de um bate junto
+
+1. Aperte **Bingo!** e escolha **Mais de um bateu**.
+2. Escreva o nome de cada um (Enter passa para o próximo, até 12 pessoas). O app sorteia a pedra de 1 a 100, ou você digita a pedra se ela já saiu fora do app.
+3. Aperte Espaço para revelar a pedra de cada um, na ordem em que os nomes foram escritos. A maior ganha, e duas pessoas nunca ficam com a mesma pedra.
+
+Depois é só voltar ao jogo: as bolas sorteadas continuam no lugar.
+
+## Teclas
 
 | Tecla | O que faz |
 |---|---|

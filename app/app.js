@@ -1,4 +1,4 @@
-import { LETRAS, letra, sortear, lerSalvo, TOTAL } from './regras.js';
+import { LETRAS, letra, sortear, lerSalvo, maiorPedra, TOTAL } from './regras.js';
 import * as som from './som.js';
 import { criarCena } from './cena.js';
 
@@ -94,6 +94,131 @@ function alternarSom() {
   som.mudo(sim);
 }
 
+// ---------- Pedra maior: desempate de quem bateu junto ----------
+const MAX_PESSOAS = 12; // é o que cabe no placar sem rolagem
+let pessoas = null, vez = 0;
+
+function novaPessoa() {
+  const n = $('pessoas').children.length + 1;
+  if (n > MAX_PESSOAS) return null;
+  const li = el('li');
+  const nome = el('input', { name: 'nome', maxLength: 20, autocomplete: 'off', spellcheck: false, placeholder: `Nome ${n}`, ariaLabel: `Nome da pessoa ${n}` });
+  const pedra = el('input', { name: 'pedra', type: 'number', min: 1, max: 100, step: 1, placeholder: 'Sortear', ariaLabel: `Pedra da pessoa ${n}, de 1 a 100. Vazio: o app sorteia` });
+  li.append(nome, pedra);
+  $('pessoas').append(li);
+  $('mais').hidden = n === MAX_PESSOAS;
+  li.scrollIntoView({ block: 'nearest' });
+  return nome;
+}
+function abrirMaior() {
+  $('pessoas').replaceChildren();
+  const primeiro = novaPessoa();
+  novaPessoa();
+  $('dlg-maior').showModal();
+  primeiro.focus();
+}
+// Enter no nome passa para a próxima pessoa, para não começar antes de digitar todo mundo
+$('pessoas').onkeydown = (e) => {
+  if (e.key !== 'Enter' || e.target.name !== 'nome' || !e.target.value.trim()) return;
+  const proximo = e.target.parentElement.nextElementSibling?.firstElementChild ?? novaPessoa();
+  if (!proximo) return;
+  e.preventDefault();
+  proximo.focus();
+};
+$('pessoas').oninput = () => { for (const c of $('pessoas').querySelectorAll('input')) c.setCustomValidity(''); };
+$('form-maior').onsubmit = (e) => {
+  e.preventDefault();
+  const linhas = [...$('pessoas').children].map((li) => { const [nome, pedra] = li.children; return { nome, pedra }; });
+  const recusar = (campo, texto) => { campo.setCustomValidity(texto); campo.reportValidity(); };
+  const semNome = linhas.find((l) => l.pedra.value && !l.nome.value.trim());
+  if (semNome) return recusar(semNome.nome, 'Escreva o nome de quem tem esta pedra.');
+  const cheias = linhas.filter((l) => l.nome.value.trim());
+  if (cheias.length < 2) return recusar(linhas.find((l) => !l.nome.value.trim()).nome, 'Escreva pelo menos dois nomes.');
+  const repetida = cheias.find((l, i) => l.pedra.value && cheias.slice(0, i).some((o) => +o.pedra.value === +l.pedra.value));
+  if (repetida) return recusar(repetida.pedra, 'Esta pedra já é de outra pessoa.');
+  pessoas = cheias.map((l) => ({ nome: l.nome.value.trim(), escolhida: +l.pedra.value || null, pedra: null }));
+  $('dlg-maior').close();
+  comecarDesempate();
+};
+
+function pintarDesempate(ganhou) {
+  const maior = maiorPedra(pessoas), p = pessoas[vez];
+  $('pedras').replaceChildren(...pessoas.map((q, i) => {
+    const li = el('li', { className: q === maior ? 'maior' : i === vez && !ganhou ? 'agora' : '' });
+    li.append(el('span', { textContent: q.nome }), el('strong', { textContent: q.pedra ?? '?' }),
+      el('small', { textContent: q === maior ? (ganhou ? 'Ganhou!' : 'Na frente') : i === vez && !ganhou ? 'Agora' : '' }));
+    return li;
+  }));
+  $('girar').textContent = ganhou ? 'Voltar ao jogo' : ocupado ? 'Girando…' : `Pedra de ${p.nome}`;
+  $('girar').ariaDisabled = $('cancelar').ariaDisabled = ocupado;
+  $('cancelar').hidden = !!ganhou;
+}
+function anunciar(nome, texto) {
+  $('vez-nome').textContent = nome;
+  $('vez-texto').textContent = texto;
+  $('anuncio').textContent = `${nome}: ${texto}`;
+  $('vez').getAnimations({ subtree: true }).forEach((a) => { a.cancel(); a.play(); });
+}
+const chamarVez = () => anunciar(pessoas[vez].nome, vez ? 'é a sua vez!' : 'começa!');
+
+async function comecarDesempate() {
+  vez = 0;
+  document.body.classList.add('em-desempate');
+  $('vez').classList.remove('ganhou');
+  $('vez').hidden = $('desempate').hidden = false;
+  chamarVez();
+  pintarDesempate();
+  $('girar').focus();
+  await cena.abrirDesempate();
+}
+async function encerrarDesempate() {
+  pessoas = null;
+  document.body.classList.remove('em-desempate');
+  $('vez').hidden = $('desempate').hidden = true;
+  await cena.fecharDesempate();
+  pintar();
+}
+async function girarPedra() {
+  if (ocupado) return;
+  if (vez === pessoas.length) return encerrarDesempate();
+  const p = pessoas[vez];
+  // as já digitadas ficam fora do sorteio: não existe empate
+  const n = p.escolhida ?? sortear(pessoas.map((q) => q.pedra ?? q.escolhida), 100);
+  ocupado = true;
+  pintarDesempate();
+  anunciar(p.nome, 'a sua pedra é…');
+  await cena.pedra(n, {
+    tambor: () => som.tambor(2.2),
+    batida: () => som.impacto(0.6),
+    numero() {
+      som.impacto(1); som.revelar(); som.falar(`numero-${n}`);
+      p.pedra = n;
+      anunciar(p.nome, `tirou ${n}`);
+      pintarDesempate();
+    },
+  }, true);
+  vez++;
+  if (vez < pessoas.length) { ocupado = false; pintarDesempate(); return; } // o número fica na tela; o botão já chama o próximo
+
+  await new Promise((r) => setTimeout(r, reduzido ? 0 : 1200));
+  const g = maiorPedra(pessoas);
+  await cena.pedra(g.pedra, {
+    batida: () => som.impacto(0.6),
+    numero() {
+      som.impacto(1); som.falar('maior'); som.festa(); cena.festa();
+      $('vez').classList.add('ganhou');
+      anunciar(g.nome, `ganhou com a pedra ${g.pedra}!`);
+      pintarDesempate(true);
+    },
+  }, false);
+  ocupado = false;
+  pintarDesempate(true);
+}
+$('girar').onclick = girarPedra;
+$('cancelar').onclick = () => { if (!ocupado) encerrarDesempate(); };
+$('mais').onclick = () => novaPessoa()?.focus();
+$('desistir').onclick = () => $('dlg-maior').close();
+
 const alternarTela = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
 // o texto segue o estado real: Esc também sai da tela cheia
 document.onfullscreenchange = () => { $('tela').textContent = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; };
@@ -105,13 +230,14 @@ $('som').onclick = alternarSom;
 $('bingo').onclick = gritar;
 $('novo').onclick = () => { if (podeAgir()) $('dlg-novo').showModal(); };
 for (const id of ['dlg-bingo', 'dlg-novo']) {
-  $(id).onclose = () => { if ($(id).returnValue === 'novo') novoJogo(); $(id).returnValue = ''; };
+  $(id).onclose = () => { const r = $(id).returnValue; if (r === 'novo') novoJogo(); if (r === 'maior') abrirMaior(); $(id).returnValue = ''; };
 }
 
 // Espaço sempre sorteia, mesmo com outro botão em foco; Enter aciona o botão em foco.
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey) return;
-  const acao = { ' ': sortearBola, r: repetir, m: alternarSom, b: gritar, f11: alternarTela }[e.key.toLowerCase()];
+  const jogo = pessoas ? { ' ': girarPedra } : { ' ': sortearBola, r: repetir, b: gritar };
+  const acao = { ...jogo, m: alternarSom, f11: alternarTela }[e.key.toLowerCase()];
   if (!acao) return;
   e.preventDefault();
   if (!e.repeat) acao();

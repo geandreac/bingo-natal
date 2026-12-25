@@ -63,6 +63,38 @@ button[aria-disabled=true] { background: #24405f; color: var(--apagado); cursor:
 .casa.atual { outline: .5vh solid var(--neve); outline-offset: -.1vh; animation: acende .5s var(--saida); }
 @keyframes acende { from { transform: scale(1.45); } }
 
+/* Pedra maior: ocupa o lugar da barra e do painel, sem mexer no tamanho do palco */
+[hidden] { display: none !important; }
+main > * { grid-column: 1; }
+.palco { grid-row: 1; } .barra { grid-row: 2; } .painel { grid-row: 3; }
+.em-desempate :is(.barra, .painel) { visibility: hidden; }
+.vez { position: absolute; inset: 3vh 0 auto; text-align: center; pointer-events: none; text-shadow: 0 .4vh 2.4vh #050d18; }
+.vez-nome { font: 400 9vh/1.05 Alfa, serif; animation: entra .5s var(--saida); }
+.vez p + p { font-size: 3vh; font-weight: 600; }
+.vez.ganhou .vez-nome { color: var(--ouro); }
+@keyframes entra { from { opacity: 0; transform: translateY(3vh) scale(.8); } }
+.desempate { grid-row: 2 / 4; z-index: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2vh; padding: 1.4vh 2vw 2vh; background: var(--mesa); }
+.comandos { display: flex; justify-content: center; gap: 1.4vh; align-items: center; }
+#girar { font-size: 3vh; font-weight: 800; min-height: 7vh; padding: 0 5vh; min-width: 24vh; }
+#pedras { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1.2vh; justify-content: center; align-content: center; }
+#pedras li { flex: 0 1 calc((100% - 6vh) / 6); min-width: 0; height: 15vh; display: grid; grid-template-rows: auto 1fr 2.4vh; justify-items: center; align-items: center; padding: 1.2vh; border-radius: 1.6vh; background: var(--casa); color: var(--apagado); transition: background-color .3s, color .3s; }
+#pedras span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 2.3vh; font-weight: 700; }
+#pedras strong { font: 400 6vh/1 Alfa, serif; }
+#pedras small { font-size: 1.9vh; line-height: 1; font-weight: 700; }
+/* até 6 pessoas cabem em uma fileira: cartões maiores, para ler de longe */
+#pedras:not(:has(li:nth-child(7))) li { height: 24vh; grid-template-rows: auto 1fr 3vh; }
+#pedras:not(:has(li:nth-child(7))) strong { font-size: 11vh; }
+#pedras:not(:has(li:nth-child(7))) small { font-size: 2.6vh; }
+#pedras .agora { background: #24405f; color: var(--neve); }
+#pedras .maior { background: var(--ouro); color: var(--ouro-tinta); }
+
+#pessoas { list-style: none; margin-bottom: 1.4vh; padding: .6vh; display: grid; gap: 1vh; max-height: 42vh; overflow-y: auto; }
+#pessoas li { display: grid; grid-template-columns: 1fr 9em; gap: 1vh; }
+input { font: 600 2.4vh/1 Archivo, sans-serif; min-width: 0; min-height: max(44px, 5.4vh); padding: 0 2vh; border: 2px solid var(--linha); border-radius: 1.4vh; background: #fff; color: var(--noite); }
+input::placeholder { color: #5a7089; }
+input:focus-visible { outline: 3px solid var(--noite); outline-offset: 1px; }
+#mais { margin-bottom: 2.6vh; }
+
 dialog { margin: 5vh auto auto; border: 0; border-radius: 3vh; padding: 4vh 6vh; background: var(--neve); color: var(--noite); text-align: center; box-shadow: 0 3vh 9vh #0009; }
 dialog[open] { animation: abre .35s var(--saida); }
 @keyframes abre { from { opacity: 0; transform: translateY(2vh) scale(.94); } }

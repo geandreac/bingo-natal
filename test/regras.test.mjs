@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { letra, sortear, lerSalvo } from '../app/regras.js';
+import { letra, sortear, lerSalvo, maiorPedra } from '../app/regras.js';
 
 test('faixas B I N G O', () => {
   const faixas = { B: [1, 15], I: [16, 30], N: [31, 45], G: [46, 60], O: [61, 75] };
@@ -19,6 +19,13 @@ test('primeira bola é equilibrada', () => {
   assert.equal(c[0], 0);
   // média 1000, desvio ~31: 6 desvios de folga
   assert.ok(c.slice(1).every((x) => x > 810 && x < 1190), String(c));
+});
+test('desempate: pedras de 1 a 100 sem repetir, e a maior ganha', () => {
+  const s = [];
+  for (let n; (n = sortear(s, 100)); ) s.push(n);
+  assert.deepEqual([...s].sort((a, b) => a - b), Array.from({ length: 100 }, (_, i) => i + 1));
+  assert.equal(maiorPedra([{ pedra: null }]), null);
+  assert.equal(maiorPedra([{ pedra: 9 }, { pedra: 100 }, { pedra: null }, { pedra: 87 }]).pedra, 100);
 });
 test('jogo salvo inválido é descartado', () => {
   assert.deepEqual(lerSalvo('[3,75]'), [3, 75]);

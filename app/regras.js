@@ -10,11 +10,14 @@ function indice(limite) {
   return v[0] % limite;
 }
 
-export function sortear(sorteadas) {
+export function sortear(sorteadas, total = TOTAL) {
   const restam = [];
-  for (let n = 1; n <= TOTAL; n++) if (!sorteadas.includes(n)) restam.push(n);
+  for (let n = 1; n <= total; n++) if (!sorteadas.includes(n)) restam.push(n);
   return restam.length ? restam[indice(restam.length)] : null;
 }
+
+// Desempate: a maior pedra entre as que já saíram.
+export const maiorPedra = (pessoas) => pessoas.reduce((m, p) => (p.pedra > (m?.pedra ?? 0) ? p : m), null);
 
 // O jogo salvo vem do disco: só vale se for uma lista de bolas possíveis e sem repetição.
 export function lerSalvo(texto) {

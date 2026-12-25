@@ -389,6 +389,18 @@ export function criarCena(canvas, reduzido, glifos) {
     virarHeroi(b);
   }
 
+  // Desempate: a bola do jogo sai de cena e o palco escurece até o fim.
+  function abrirDesempate() {
+    if (atual) atual.m.visible = false;
+    return anima(0.5, revelacao.preparar);
+  }
+  function fecharDesempate() {
+    tFesta = 0;
+    revelacao.limparPedra();
+    if (atual) atual.m.visible = true;
+    return anima(0.6, (t) => revelacao.preparar(1 - t)); // mais longo que abrir: cancelar logo não deixa o palco escuro
+  }
+
   function restaurar(lista) {
     lista.forEach((n, i) => {
       const b = bolas[n];
@@ -499,5 +511,5 @@ export function criarCena(canvas, reduzido, glifos) {
     }
   });
 
-  return { sortear: sortearNoGlobo, restaurar, reiniciar, festa };
+  return { sortear: sortearNoGlobo, restaurar, reiniciar, festa, abrirDesempate, fecharDesempate, pedra: revelacao.pedra };
 }

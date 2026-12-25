@@ -34,8 +34,8 @@ export function criarRevelacao({ canvas, scene, camera, anima, envMap, glifos, c
   }
   const letras = Object.fromEntries(Object.entries(cores).map(([l, c]) => [l, peca(l, face(c))]));
   const marfim = face('#fff6e4');
-  // dois jogos de algarismos por causa de 11, 22, 33...
-  const digitos = [0, 1].map(() => Array.from({ length: 10 }, (_, d) => peca(String(d), marfim)));
+  // três jogos de algarismos por causa de 11, 22, 33... e da pedra 100
+  const digitos = [0, 1, 2].map(() => Array.from({ length: 10 }, (_, d) => peca(String(d), marfim)));
 
   // Escurece tudo que está atrás da revelação
   const noite = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ color: '#050d18', transparent: true, opacity: 0, depthWrite: false, fog: false }));
@@ -103,9 +103,63 @@ export function criarRevelacao({ canvas, scene, camera, anima, envMap, glifos, c
     anima(0.5, (t) => { raios.material.opacity = 0.75 - 0.35 * t; });
   }
 
+  const algarismos = (n) => [...String(n)].map((d, i) => digitos[i][+d]);
+
+  // Cada algarismo vem de perto da câmera e bate no lugar
+  async function bater(algs, cor, ev) {
+    const larg = algs.reduce((s, a) => s + a.userData.larg * 2.75, 0) + (algs.length - 1) * 0.12;
+    let x = -larg / 2;
+    for (const [i, a] of algs.entries()) {
+      const w = a.userData.larg * 2.75, destino = x + w / 2;
+      x += w + 0.12;
+      a.visible = true;
+      a.scale.setScalar(2.75);
+      await anima(i ? 0.42 : 0.5, (t) => {
+        const k = t * t * t;
+        a.position.set(destino * k, lerp(1.2, -0.42, k), lerp(6, 0, k));
+        a.rotation.set((1 - k) * 1.1, (1 - k) * (i ? -2.4 : 2.4), 0);
+      });
+      const ultimo = i === algs.length - 1;
+      impacto(cor, ultimo ? 1.35 : 0.6);
+      if (ultimo) ev.numero(); else ev.batida();
+    }
+  }
+  const balancar = (algs, L) => anima(1.25, (t) => {
+    const s = 1 + 0.07 * Math.exp(-t * 9) * Math.cos(t * 34);
+    algs.forEach((a) => { a.scale.setScalar(2.75 * s); a.rotation.y = Math.sin(t * Math.PI * 2) * 0.13; });
+    if (L) L.rotation.y = Math.sin(t * Math.PI * 2) * 0.13;
+  });
+
+  // Desempate: uma esfera dourada treme cada vez mais e estoura no número, que fica na tela até a próxima.
+  const esfera = new THREE.Mesh(new THREE.SphereGeometry(0.95, 64, 40), lateral);
+  esfera.visible = false;
+  palco.add(esfera);
+  let naMesa = [];
+  function limparPedra() {
+    for (const a of naMesa) a.visible = false;
+    naMesa = [];
+    raios.material.opacity = 0;
+  }
+  async function pedra(n, ev, suspense) {
+    limparPedra();
+    if (suspense) {
+      esfera.visible = true;
+      ev.tambor();
+      await anima(2.2, (t) => {
+        const cai = 1 - (1 - Math.min(1, t * 5)) ** 3, f = smoothstep(t, 0.2, 1);
+        esfera.position.set(Math.sin(t * 130) * 0.09 * f, lerp(4, -0.42, cai) + Math.cos(t * 97) * 0.05 * f, 0);
+        esfera.scale.setScalar(1 + 0.3 * f);
+      });
+      esfera.visible = false;
+    }
+    naMesa = algarismos(n);
+    await bater(naMesa, cores.I, ev);
+    await balancar(naMesa);
+  }
+
   async function mostrar(n, l, bola, ev, fundir) {
     const cor = cores[l], L = letras[l];
-    const txt = String(n), algs = [...txt].map((d, i) => digitos[i][+d]);
+    const algs = algarismos(n);
 
     // 1. a bola dourada treme e estoura na letra
     const casa = bola.position.clone(), tam = bola.scale.x;
@@ -125,33 +179,14 @@ export function criarRevelacao({ canvas, scene, camera, anima, envMap, glifos, c
     ev.tambor();
     await anima(1.15, (t) => { L.rotation.y = Math.sin(t * Math.PI) * 0.3; L.scale.setScalar(3.5 + t * 0.12); });
 
-    // 2. a letra abre espaço, e cada algarismo vem de perto da câmera e bate no lugar
-    const larg = algs.reduce((s, a) => s + a.userData.larg * 2.75, 0) + (algs.length - 1) * 0.12;
-    let x = -larg / 2;
+    // 2. a letra abre espaço para os algarismos
     anima(0.35, (t) => {
       const k = smoothstep(t, 0, 1);
       L.scale.setScalar(lerp(3.62, 1.25, k));
       L.position.y = lerp(0, 1.42, k);
     });
-    for (const [i, a] of algs.entries()) {
-      const w = a.userData.larg * 2.75, destino = x + w / 2;
-      x += w + 0.12;
-      a.visible = true;
-      a.scale.setScalar(2.75);
-      await anima(i ? 0.42 : 0.5, (t) => {
-        const k = t * t * t;
-        a.position.set(destino * k, lerp(1.2, -0.42, k), lerp(6, 0, k));
-        a.rotation.set((1 - k) * 1.1, (1 - k) * (i ? -2.4 : 2.4), 0);
-      });
-      const ultimo = i === algs.length - 1;
-      impacto(cor, ultimo ? 1.35 : 0.6);
-      if (ultimo) ev.numero(); else ev.batida();
-    }
-    await anima(1.25, (t) => {
-      const s = 1 + 0.07 * Math.exp(-t * 9) * Math.cos(t * 34);
-      algs.forEach((a) => { a.scale.setScalar(2.75 * s); a.rotation.y = Math.sin(t * Math.PI * 2) * 0.13; });
-      L.rotation.y = Math.sin(t * Math.PI * 2) * 0.13;
-    });
+    await bater(algs, cor, ev);
+    await balancar(algs, L);
 
     // 3. tudo entra na bola, que fica na tela até o próximo sorteio
     const pecas = [L, ...algs], de = pecas.map((m) => [m.position.clone(), m.scale.x]);
@@ -195,5 +230,5 @@ export function criarRevelacao({ canvas, scene, camera, anima, envMap, glifos, c
       faiscas.instanceMatrix.needsUpdate = true;
     }
   }
-  return { mostrar, preparar, quadro, CENTRO };
+  return { mostrar, pedra, limparPedra, preparar, quadro, CENTRO };
 }
