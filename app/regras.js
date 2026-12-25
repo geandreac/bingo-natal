@@ -28,3 +28,15 @@ export function lerSalvo(texto) {
     return ok ? v : [];
   } catch { return []; }
 }
+
+// Desempate salvo: { pessoas: [{ nome, escolhida }], vez }, em que as primeiras `vez` pedras já foram reveladas.
+export function lerDesempate(texto) {
+  try {
+    const { pessoas, vez } = JSON.parse(texto);
+    const pedras = pessoas.map((p) => p.escolhida).filter((n) => n !== null);
+    const ok = pessoas.length >= 2 && Number.isInteger(vez) && vez >= 0 && vez <= pessoas.length
+      && pessoas.every((p, i) => typeof p.nome === 'string' && p.nome && (i >= vez || p.escolhida !== null))
+      && new Set(pedras).size === pedras.length && pedras.every((n) => Number.isInteger(n) && n >= 1 && n <= 100);
+    return ok ? { vez, pessoas: pessoas.map(({ nome, escolhida }, i) => ({ nome, escolhida, pedra: i < vez ? escolhida : null })) } : null;
+  } catch { return null; }
+}

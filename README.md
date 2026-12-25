@@ -18,9 +18,13 @@ O app sorteia e mostra os números. As cartelas são por sua conta.
 
 1. Aperte **Bingo!** e escolha **Mais de um bateu**.
 2. Escreva o nome de cada um (Enter passa para o próximo, até 12 pessoas). O app sorteia a pedra de 1 a 100, ou você digita a pedra se ela já saiu fora do app.
-3. Aperte Espaço para revelar a pedra de cada um, na ordem em que os nomes foram escritos. A maior ganha, e duas pessoas nunca ficam com a mesma pedra.
+3. Aperte **Começar**. O app chama cada um na ordem em que os nomes foram escritos, revela as pedras e anuncia quem ganhou, tudo sozinho. A maior ganha, e duas pessoas nunca ficam com a mesma pedra.
 
 Depois é só voltar ao jogo: as bolas sorteadas continuam no lugar.
+
+## Se o PC reiniciar ou o app fechar
+
+O jogo é salvo sozinho neste computador a cada jogada. Abra o app de novo e ele continua de onde parou, com as bolas sorteadas e o desempate em andamento. Para começar do zero, use **Novo jogo**.
 
 ## Teclas
 

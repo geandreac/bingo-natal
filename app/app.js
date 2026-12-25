@@ -1,4 +1,4 @@
-import { LETRAS, letra, sortear, lerSalvo, maiorPedra, TOTAL } from './regras.js';
+import { LETRAS, letra, sortear, lerSalvo, lerDesempate, maiorPedra, TOTAL } from './regras.js';
 import * as som from './som.js';
 import { criarCena } from './cena.js';
 
@@ -96,7 +96,8 @@ function alternarSom() {
 
 // ---------- Pedra maior: desempate de quem bateu junto ----------
 const MAX_PESSOAS = 12; // é o que cabe no placar sem rolagem
-let pessoas = null, vez = 0;
+let pessoas = null, vez = 0, parar = false, acabou = false;
+const pausa = (ms) => new Promise((r) => setTimeout(r, reduzido ? 0 : ms));
 
 function novaPessoa() {
   const n = $('pessoas').children.length + 1;
@@ -137,21 +138,26 @@ $('form-maior').onsubmit = (e) => {
   const repetida = cheias.find((l, i) => l.pedra.value && cheias.slice(0, i).some((o) => +o.pedra.value === +l.pedra.value));
   if (repetida) return recusar(repetida.pedra, 'Esta pedra já é de outra pessoa.');
   pessoas = cheias.map((l) => ({ nome: l.nome.value.trim(), escolhida: +l.pedra.value || null, pedra: null }));
+  vez = 0;
+  guardarDesempate();
   $('dlg-maior').close();
-  comecarDesempate();
+  abrirDesempate();
+  rodarDesempate();
 };
 
-function pintarDesempate(ganhou) {
-  const maior = maiorPedra(pessoas), p = pessoas[vez];
+function pintarDesempate() {
+  const maior = maiorPedra(pessoas);
   $('pedras').replaceChildren(...pessoas.map((q, i) => {
-    const li = el('li', { className: q === maior ? 'maior' : i === vez && !ganhou ? 'agora' : '' });
+    const li = el('li', { className: q === maior ? 'maior' : i === vez ? 'agora' : '' });
     li.append(el('span', { textContent: q.nome }), el('strong', { textContent: q.pedra ?? '?' }),
-      el('small', { textContent: q === maior ? (ganhou ? 'Ganhou!' : 'Na frente') : i === vez && !ganhou ? 'Agora' : '' }));
+      el('small', { textContent: q === maior ? (acabou ? 'Ganhou!' : 'Na frente') : i === vez ? 'Agora' : '' }));
     return li;
   }));
-  $('girar').textContent = ganhou ? 'Voltar ao jogo' : ocupado ? 'Girando…' : `Pedra de ${p.nome}`;
-  $('girar').ariaDisabled = $('cancelar').ariaDisabled = ocupado;
-  $('cancelar').hidden = !!ganhou;
+  $('girar').hidden = ocupado;
+  $('girar').textContent = acabou ? 'Voltar ao jogo' : 'Continuar desempate';
+  $('cancelar').hidden = vez === pessoas.length;
+  $('cancelar').textContent = parar ? 'Cancelando…' : 'Cancelar desempate';
+  $('cancelar').ariaDisabled = parar;
 }
 function anunciar(nome, texto) {
   $('vez-nome').textContent = nome;
@@ -159,33 +165,44 @@ function anunciar(nome, texto) {
   $('anuncio').textContent = `${nome}: ${texto}`;
   $('vez').getAnimations({ subtree: true }).forEach((a) => { a.cancel(); a.play(); });
 }
-const chamarVez = () => anunciar(pessoas[vez].nome, vez ? 'é a sua vez!' : 'começa!');
+const guardarDesempate = () => localStorage.setItem('desempate', JSON.stringify({ pessoas, vez }));
+const chamarVez = () => { cena.limparPedra(); anunciar(pessoas[vez].nome, vez ? 'é a sua vez!' : 'começa!'); };
 
-async function comecarDesempate() {
-  vez = 0;
+function abrirDesempate() {
+  parar = acabou = false;
   document.body.classList.add('em-desempate');
   $('vez').classList.remove('ganhou');
   $('vez').hidden = $('desempate').hidden = false;
-  chamarVez();
-  pintarDesempate();
-  $('girar').focus();
-  await cena.abrirDesempate();
+  cena.abrirDesempate();
+}
+// Depois do "Começar" tudo anda sozinho: chama cada um, revela a pedra e no fim anuncia quem ganhou.
+async function rodarDesempate() {
+  ocupado = true;
+  while (vez < pessoas.length) {
+    chamarVez();
+    pintarDesempate();
+    await pausa(2000);
+    if (parar) return encerrarDesempate();
+    await revelarPedra();
+    await pausa(1800); // tempo de comemorar
+    if (parar) return encerrarDesempate();
+  }
+  await proclamar();
 }
 async function encerrarDesempate() {
+  ocupado = false;
   pessoas = null;
+  localStorage.removeItem('desempate');
   document.body.classList.remove('em-desempate');
   $('vez').hidden = $('desempate').hidden = true;
   await cena.fecharDesempate();
   pintar();
 }
-async function girarPedra() {
-  if (ocupado) return;
-  if (vez === pessoas.length) return encerrarDesempate();
+async function revelarPedra() {
   const p = pessoas[vez];
   // as já digitadas ficam fora do sorteio: não existe empate
-  const n = p.escolhida ?? sortear(pessoas.map((q) => q.pedra ?? q.escolhida), 100);
-  ocupado = true;
-  pintarDesempate();
+  const n = p.escolhida ??= sortear(pessoas.map((q) => q.escolhida), 100);
+  guardarDesempate(); // antes de revelar: uma queda não dá segunda chance a ninguém
   anunciar(p.nome, 'a sua pedra é…');
   await cena.pedra(n, {
     tambor: () => som.tambor(2.2),
@@ -198,24 +215,31 @@ async function girarPedra() {
     },
   }, true);
   vez++;
-  if (vez < pessoas.length) { ocupado = false; pintarDesempate(); return; } // o número fica na tela; o botão já chama o próximo
-
-  await new Promise((r) => setTimeout(r, reduzido ? 0 : 1200));
+  guardarDesempate();
+}
+async function proclamar() {
   const g = maiorPedra(pessoas);
   await cena.pedra(g.pedra, {
     batida: () => som.impacto(0.6),
     numero() {
       som.impacto(1); som.falar('maior'); som.festa(); cena.festa();
+      acabou = true;
       $('vez').classList.add('ganhou');
       anunciar(g.nome, `ganhou com a pedra ${g.pedra}!`);
-      pintarDesempate(true);
+      pintarDesempate();
     },
   }, false);
   ocupado = false;
-  pintarDesempate(true);
+  pintarDesempate();
+  $('girar').focus();
 }
-$('girar').onclick = girarPedra;
-$('cancelar').onclick = () => { if (!ocupado) encerrarDesempate(); };
+const continuar = () => { if (!ocupado) (acabou ? encerrarDesempate : rodarDesempate)(); };
+$('girar').onclick = continuar;
+$('cancelar').onclick = () => {
+  if (!ocupado) return encerrarDesempate();
+  parar = true; // a pedra que já está girando termina antes
+  pintarDesempate();
+};
 $('mais').onclick = () => novaPessoa()?.focus();
 $('desistir').onclick = () => $('dlg-maior').close();
 
@@ -236,7 +260,7 @@ for (const id of ['dlg-bingo', 'dlg-novo']) {
 // Espaço sempre sorteia, mesmo com outro botão em foco; Enter aciona o botão em foco.
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]') || e.ctrlKey || e.altKey) return;
-  const jogo = pessoas ? { ' ': girarPedra } : { ' ': sortearBola, r: repetir, b: gritar };
+  const jogo = pessoas ? { ' ': continuar } : { ' ': sortearBola, r: repetir, b: gritar };
   const acao = { ...jogo, m: alternarSom, f11: alternarTela }[e.key.toLowerCase()];
   if (!acao) return;
   e.preventDefault();
@@ -245,3 +269,11 @@ addEventListener('keydown', (e) => {
 
 cena.restaurar(sorteadas);
 pintar();
+const salvo = lerDesempate(localStorage.getItem('desempate'));
+if (salvo) { // voltou de uma queda: espera a família estar pronta para continuar
+  ({ pessoas, vez } = salvo);
+  abrirDesempate();
+  anunciar('Pedra maior', 'vamos continuar de onde paramos');
+  pintarDesempate();
+  $('girar').focus();
+}

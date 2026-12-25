@@ -511,5 +511,5 @@ export function criarCena(canvas, reduzido, glifos) {
     }
   });
 
-  return { sortear: sortearNoGlobo, restaurar, reiniciar, festa, abrirDesempate, fecharDesempate, pedra: revelacao.pedra };
+  return { sortear: sortearNoGlobo, restaurar, reiniciar, festa, abrirDesempate, fecharDesempate, pedra: revelacao.pedra, limparPedra: revelacao.limparPedra };
 }

@@ -19,20 +19,20 @@ app.whenReady().then(async () => {
   const cartoes = () => js(`[...document.querySelectorAll('#pedras li')].map(l=>[...l.children].map(x=>x.textContent))`);
   const aberto = () => js(`document.getElementById('dlg-maior').open`);
   const ate = async (cond, ms = 12000) => { const t = Date.now(); while (!(await js(cond))) { assert.ok(Date.now() - t < ms, 'demorou: ' + cond); await espera(50); } };
-  const livre = `document.getElementById('girar').ariaDisabled==='false'`;
+  const livre = `!document.getElementById('girar').hidden`;
+  const vezE = (nome, texto) => `document.getElementById('vez-nome').textContent==='${nome}'&&document.getElementById('vez-texto').textContent.startsWith('${texto}')`;
   const cabe = async (q) => assert.ok(await js(`(()=>{const d=document.querySelector('#desempate').getBoundingClientRect(),v=[...document.querySelectorAll('#pedras li')];return d.bottom<=innerHeight+1&&v.every(x=>{const r=x.getBoundingClientRect();return r.bottom<=innerHeight&&r.top>=document.querySelector('.comandos').getBoundingClientRect().bottom})&&document.querySelector('#vez-nome').scrollWidth<=innerWidth})()`), 'não coube: ' + q);
   try {
     // rápido: 12 pessoas, tudo sorteado, sem repetir
     await abre('?rapido'); await js(`localStorage.setItem('jogo','[7,22,34]')`); await abre('?rapido');
     await abrirForm();
     await comecar(); assert.ok(await aberto(), 'começou sem nomes');
-    for (let i = 1; i <= 12; i++) { await c.insertText(i === 3 ? 'Tia Maria Aparecida1' : 'Pessoa ' + i); if (i === 12) { await foto('0-form-doze'); assert.ok(await js(`document.getElementById('dlg-maior').getBoundingClientRect().bottom <= innerHeight`), 'formulário cortado'); } await tecla('Enter'); }
-    await espera(200); assert.equal(await aberto(), false);
-    for (let i = 0; i < 12; i++) { await tecla('Space'); await ate(livre); if (i === 2) { await cabe('nome longo'); await foto('0-longo'); } }
+    for (let i = 1; i <= 12; i++) { await c.insertText(i === 3 ? 'Tia Maria Aparecida1' : 'Pessoa ' + i); if (i === 12) { await js(`document.querySelectorAll('[name=pedra]')[2].value=100`); await foto('0-form-doze'); assert.ok(await js(`document.getElementById('dlg-maior').getBoundingClientRect().bottom <= innerHeight`), 'formulário cortado'); } await tecla('Enter'); }
+    assert.equal(await aberto(), false); await ate(livre); // sem mais nenhum aperto
     let k = await cartoes(); const ns = k.map((x) => +x[1]);
     assert.equal(k.length, 12); assert.equal(new Set(ns).size, 12); assert.ok(ns.every((n) => n >= 1 && n <= 100));
     assert.deepEqual(k.filter((x) => x[2] === 'Ganhou!').map((x) => +x[1]), [Math.max(...ns)]);
-    await cabe('doze'); await foto('0-doze-fim');
+    assert.equal(k[2][2], 'Ganhou!'); await espera(600); await cabe('doze'); await foto('0-doze-fim');
     await tecla('Space'); await espera(300);
     assert.equal(await js(`getComputedStyle(document.querySelector('.painel')).visibility`), 'visible');
     assert.equal(await js(`document.getElementById('quantas').textContent`), '3', 'o jogo mudou');
@@ -45,15 +45,17 @@ app.whenReady().then(async () => {
     const pedra = (i, v) => js(`(()=>{const x=document.querySelectorAll('[name=pedra]')[${i}];x.value='${v}';x.dispatchEvent(new Event('input',{bubbles:true}))})()`);
     for (const [a, b] of [[7, 7], [101, 7], [0, 7], ['1.5', 7]]) { await pedra(0, a); await pedra(1, b); await comecar(); await espera(100); assert.ok(await aberto(), `aceitou ${a} e ${b}`); }
     await pedra(0, 7); await pedra(1, 100); await foto('2-form'); await comecar(); await espera(900); await foto('3-comeca'); assert.equal(await palco(), alto, 'o palco mudou de tamanho');
-    tecla('Space'); await espera(1700); await foto('4-suspense'); tecla('Space'); // aperto no meio não pula ninguém
-    await ate(livre); await foto('5-ana'); k = await cartoes(); assert.equal(k[0][1], '7'); assert.equal(k[1][1], '?'); assert.equal(k[2][1], '?');
-    tecla('Space'); await espera(2900); assert.equal((await cartoes())[1][1], '?', 'vazou antes da hora'); await ate(livre); await foto('6-joao');
-    tecla('Space'); await ate(`document.querySelector('#vez').classList.contains('ganhou')`); await espera(700); await foto('7-ganhou');
+    await ate(vezE('Ana', 'a sua')); tecla('Space'); await espera(1500); await foto('4-suspense'); // Espaço no meio não faz nada
+    await ate(vezE('Ana', 'tirou 7')); k = await cartoes(); assert.deepEqual(k.map((x) => x[1]), ['7', '?', '?']); await espera(700); await foto('5-ana');
+    await ate(vezE('João', 'é a sua')); await espera(700); await foto('5b-vez-joao');
+    await ate(vezE('João', 'a sua')); await espera(2900); assert.equal((await cartoes())[1][1], '?', 'vazou antes da hora');
+    await ate(vezE('João', 'tirou 100')); await espera(700); await foto('6-joao');
+    await ate(`document.querySelector('#vez').classList.contains('ganhou')`, 15000); await espera(700); await foto('7-ganhou');
     k = await cartoes(); assert.deepEqual(k[1], ['João', '100', 'Ganhou!']); assert.ok(+k[2][1] >= 1 && +k[2][1] < 100 && +k[2][1] !== 7);
     await ate(livre); await tecla('Space'); await espera(900); await foto('8-volta');
     // cancelar logo depois de abrir
     await abrirForm(); await c.insertText('A'); await tecla('Enter'); await c.insertText('B'); await comecar(); await espera(60);
-    await js(`document.getElementById('cancelar').click()`); await espera(1000); await foto('9-cancelou');
+    await js(`document.getElementById('cancelar').click()`); await ate(`document.getElementById('desempate').hidden`); await espera(800); await foto('9-cancelou');
     await tecla('Space'); await espera(10500); assert.equal(await js(`document.getElementById('quantas').textContent`), '5');
     assert.deepEqual(erros, []);
     console.log('desempate', tam, 'OK'); app.exit(0);

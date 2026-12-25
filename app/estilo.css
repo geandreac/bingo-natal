@@ -74,7 +74,7 @@ main > * { grid-column: 1; }
 .vez.ganhou .vez-nome { color: var(--ouro); }
 @keyframes entra { from { opacity: 0; transform: translateY(3vh) scale(.8); } }
 .desempate { grid-row: 2 / 4; z-index: 1; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 2vh; padding: 1.4vh 2vw 2vh; background: var(--mesa); }
-.comandos { display: flex; justify-content: center; gap: 1.4vh; align-items: center; }
+.comandos { display: flex; min-height: 7vh; justify-content: center; gap: 1.4vh; align-items: center; }
 #girar { font-size: 3vh; font-weight: 800; min-height: 7vh; padding: 0 5vh; min-width: 24vh; }
 #pedras { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1.2vh; justify-content: center; align-content: center; }
 #pedras li { flex: 0 1 calc((100% - 6vh) / 6); min-width: 0; height: 15vh; display: grid; grid-template-rows: auto 1fr 2.4vh; justify-items: center; align-items: center; padding: 1.2vh; border-radius: 1.6vh; background: var(--casa); color: var(--apagado); transition: background-color .3s, color .3s; }
